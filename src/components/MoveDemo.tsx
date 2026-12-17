@@ -4,8 +4,8 @@ import { blend, MOVES, pathSegments, project, solve, type Joint, type Move, type
 import type { Equip } from '../data/tutorials';
 
 // Motion: one rep = move (eased) + short hold at each end, like a controlled tempo.
-const MOVE_MS = 1100;
-const HOLD_MS = 450;
+export const MOVE_MS = 1100;
+export const HOLD_MS = 450;
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const easeOut = (t: number) => 1 - (1 - t) ** 3; // arriving at a chosen view angle
 const SNAP_MS = 420;

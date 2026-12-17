@@ -44,7 +44,7 @@ export interface HoldTrack {
 export type Track = RepTrack | HoldTrack;
 
 /** Every track reads the body from the side. */
-export const PHONE_TIP = 'Put your phone on the floor a few steps away, side-on, so your whole body is in view.';
+export const PHONE_TIP = 'Lean your phone on its side a few steps away, so it sees you from the side with your whole body in view.';
 const straightBody: FormRule = { at: ['sh', 'hip', 'an'], min: 150, msg: 'Keep your body straight' };
 const lyingDown: FormRule = { level: ['sh', 'an'], msg: 'Get down into position' };
 const hanging: FormRule = { above: ['wr', 'sh'], msg: 'Grab the bar' };

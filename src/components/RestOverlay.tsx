@@ -1,20 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Play, Plus, Trophy } from 'lucide-react';
-
-// iPhones only play sound from an audio context a tap has unlocked, so make it on the first tap.
-let ctx: AudioContext | undefined;
-addEventListener('pointerdown', () => {
-  try {
-    ctx ??= new AudioContext();
-    if (ctx.state === 'suspended') ctx.resume();
-  } catch {
-    /* no audio */
-  }
-});
+import { audio } from '../lib/audio';
 
 function beep() {
   try {
-    const c = (ctx ??= new AudioContext());
+    const c = audio();
+    if (!c) return;
     [0, 0.25].forEach((t) => {
       const osc = c.createOscillator();
       const gain = c.createGain();

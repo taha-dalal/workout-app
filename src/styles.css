@@ -557,14 +557,70 @@ button:active:not(:disabled) { transform: scale(0.97); filter: brightness(1.1); 
 }
 .camera-stage { position: relative; flex: 1; overflow: hidden; }
 /* mirrored like a selfie, so moving right moves right on screen */
-.camera-stage video, .camera-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+/* contain, not cover: show everything the camera (and the coach) sees, so nothing tracked is off-screen */
+.camera-stage video, .camera-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transform: scaleX(-1); }
 .camera-msg { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; margin: 0; color: #fff; text-align: center; font-weight: 600; }
-.camera-count {
-  position: absolute; top: calc(12px + env(safe-area-inset-top)); left: 12px; display: flex; flex-direction: column; align-items: center;
-  background: #000000aa; color: #fff; border-radius: 18px; padding: 8px 18px; font-variant-numeric: tabular-nums;
+/* top row: tracking status on the left, the count on the right */
+.coach-top {
+  position: absolute; left: 12px; right: 12px; top: calc(12px + env(safe-area-inset-top));
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none;
 }
-.camera-count strong { font-family: var(--font-display); font-size: 3.4rem; line-height: 1; }
-.camera-count span { font-size: 0.85rem; }
+.coach-pill {
+  display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px;
+  background: #000000b3; color: #fff; font-weight: 700; font-size: 0.95rem; backdrop-filter: blur(6px);
+}
+.coach-pill i { width: 10px; height: 10px; border-radius: 50%; background: #94a3b8; }
+.coach-pill.find i { animation: blink 1.2s ease-in-out infinite; }
+.coach-pill.countdown i { background: #fbbf24; }
+.coach-pill.go i { background: #22c55e; box-shadow: 0 0 0 0 #22c55e; animation: ping 1.6s var(--ease-out) infinite; }
+.coach-pill.paused i { background: #f97316; }
+@keyframes blink { 50% { opacity: 0.25; } }
+@keyframes ping { 0% { box-shadow: 0 0 0 0 #22c55e99; } 100% { box-shadow: 0 0 0 10px #22c55e00; } }
+.camera-count {
+  display: flex; flex-direction: column; align-items: center; min-width: 96px;
+  background: #000000b3; color: #fff; border-radius: 18px; padding: 8px 16px; font-variant-numeric: tabular-nums;
+  backdrop-filter: blur(6px); transition: background var(--t-med) var(--ease-out);
+}
+.camera-count strong { font-family: var(--font-display); font-size: 3.4rem; line-height: 1; animation: countPop 360ms var(--ease-out); }
+.camera-count span { font-size: 0.8rem; }
+.camera-count.hit { background: #15803dd9; }
+@keyframes countPop { 0% { transform: scale(1.35); color: #4ade80; } }
+
+/* how deep this rep is: fills up, turns green when it's deep enough to count */
+.depth-meter {
+  position: absolute; right: 12px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 10px 8px; border-radius: 16px; background: #000000a6; color: #fff; backdrop-filter: blur(6px);
+}
+.depth-label { font-size: 0.75rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.depth-label:first-child { font-family: var(--font-display); font-size: 1.15rem; }
+.depth-track { position: relative; width: 14px; height: min(34vh, 220px); border-radius: 999px; background: #ffffff26; overflow: hidden; }
+.depth-track::after { /* finish line: fill reaches it = deep enough */
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #fff; z-index: 1;
+}
+.depth-fill { position: absolute; inset: 0; transform-origin: top; background: #fbbf24; border-radius: 999px; }
+.depth-fill.full { background: #22c55e; box-shadow: 0 0 14px #22c55e; }
+
+/* one dot per attempt: green counted, orange too shallow */
+.attempts {
+  position: absolute; left: 12px; top: calc(78px + env(safe-area-inset-top)); display: flex; flex-wrap: wrap; gap: 5px; max-width: 55%;
+  pointer-events: none;
+}
+.attempts i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #000000aa; animation: pop 320ms var(--ease-out); }
+.attempts .full { background: #22c55e; }
+.attempts .short { background: #f97316; }
+
+.count-in {
+  position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none;
+  font-family: var(--font-display); font-weight: 800; font-size: min(42vw, 260px); color: #fff;
+  text-shadow: 0 6px 40px #000c; animation: countIn 900ms var(--ease-out) forwards;
+}
+@keyframes countIn { 0% { transform: scale(1.6); opacity: 0; } 25% { transform: scale(1); opacity: 1; } 100% { opacity: 0.15; } }
+.warn-text { color: var(--amber); font-weight: 700; }
+.coach-controls { align-items: center; }
+.voice-pick { flex: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .coach-pill i, .camera-count strong, .count-in { animation: none !important; }
+}
 .camera-cue {
   position: absolute; left: 12px; right: 12px; bottom: 12px; margin: 0; padding: 12px 16px; border-radius: 14px;
   background: var(--accent); color: var(--on-accent); font-weight: 800; font-size: 1.2rem; text-align: center;
@@ -659,3 +715,17 @@ button, a, .chip, .muscle, .move-demo { touch-action: manipulation; -webkit-user
 .backup-card .row button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; font-size: 1rem; padding-left: 10px; padding-right: 10px; }
 .ok-text { color: var(--green-ink); font-weight: 600; }
 .error-text { color: var(--red); font-weight: 600; }
+
+/* camera coach with the phone on its side: video gets the full height, controls move to a side panel */
+@media (orientation: landscape) and (max-height: 600px) {
+  .camera-coach { flex-direction: row; }
+  .camera-bar { width: min(300px, 40vw); justify-content: center; overflow-y: auto;
+    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 12px 12px; }
+  .coach-controls { flex-wrap: wrap; }
+  .voice-pick { flex-basis: 100%; }
+  .camera-bar .big-primary { flex: none; }
+  .depth-meter { top: calc(96px + env(safe-area-inset-top)); transform: none; }
+  .depth-track { height: calc(100dvh - 270px); min-height: 60px; }
+  .camera-cue { font-size: 1rem; padding: 8px 12px; left: 50%; right: auto; transform: translate(-50%, 8px); white-space: nowrap; }
+  .camera-cue.show { transform: translate(-50%, 0); }
+}
