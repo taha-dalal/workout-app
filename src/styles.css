@@ -651,3 +651,11 @@ button, a, .chip, .muscle, .move-demo { touch-action: manipulation; -webkit-user
   .screen.focus:not(.complete) .done-button { min-height: 68px; font-size: 1.8rem; }
   .screen.focus:not(.complete) .exercise-name { font-size: 1.8rem; }
 }
+
+/* ---------- Backup ---------- */
+.backup-card { display: flex; flex-direction: column; gap: 6px; }
+.backup-card h2, .backup-card p { margin: 0; }
+.backup-card .row { margin-top: 6px; }
+.backup-card .row button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; font-size: 1rem; padding-left: 10px; padding-right: 10px; }
+.ok-text { color: var(--green-ink); font-weight: 600; }
+.error-text { color: var(--red); font-weight: 600; }

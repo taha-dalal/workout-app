@@ -4,6 +4,7 @@ import { suggest } from './suggest';
 import { e1rm, isPR, records } from './records';
 import { BUILTIN_EXERCISES } from '../data/exercises';
 import type { WorkoutLog } from '../types';
+import { makeBackup, readBackup, restoreBackup } from './backup';
 
 const log = (date: string, exerciseId: string, sets: [number, number][]): WorkoutLog => ({
   id: date + exerciseId,
@@ -218,5 +219,37 @@ describe('animations', async () => {
         }
       }
     }
+  });
+});
+
+describe('backup', () => {
+  const mem = (init: Record<string, string> = {}) => {
+    const m = new Map(Object.entries(init));
+    return {
+      get length() { return m.size; },
+      key: (i: number) => [...m.keys()][i] ?? null,
+      getItem: (k: string) => m.get(k) ?? null,
+      setItem: (k: string, v: string) => void m.set(k, v),
+      removeItem: (k: string) => void m.delete(k),
+      clear: () => m.clear(),
+      m,
+    } as unknown as Storage & { m: Map<string, string> };
+  };
+
+  it('round-trips only this app\'s data and replaces what was there', () => {
+    const a = mem({ 'workout-app:logs': '[{"id":"x"}]', 'workout-app:settings': '{"unit":"kg"}', other: 'keep' });
+    const text = makeBackup(a);
+    const b = mem({ 'workout-app:logs': '[]', 'workout-app:active': '{"old":1}', other: 'mine' });
+    restoreBackup(readBackup(text), b);
+    expect(b.m.get('workout-app:logs')).toBe('[{"id":"x"}]');
+    expect(b.m.get('workout-app:settings')).toBe('{"unit":"kg"}');
+    expect(b.m.has('workout-app:active')).toBe(false);
+    expect(b.m.get('other')).toBe('mine');
+  });
+
+  it('rejects files that are not backups', () => {
+    expect(() => readBackup('hello')).toThrow(/isn't a workout backup/);
+    expect(() => readBackup('{"app":"something-else","data":{}}')).toThrow(/isn't a workout backup/);
+    expect(() => readBackup('{"app":"workout-tracker-backup","data":{"logs":5}}')).toThrow(/damaged/);
   });
 });

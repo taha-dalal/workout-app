@@ -1,6 +1,7 @@
 import Sheet from "../components/Sheet";
-import { useState } from 'react';
-import { ArrowLeft, ChevronDown, ChevronRight, ChevronUp, Moon, Plus, Settings as SettingsIcon, Sun, MonitorSmartphone, X } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { ArrowLeft, ChevronDown, ChevronRight, ChevronUp, Moon, Plus, Settings as SettingsIcon, Sun, MonitorSmartphone, X, Download, Upload, ShieldCheck } from 'lucide-react';
+import { readBackup, restoreBackup, shareBackup } from '../lib/backup';
 import { exerciseName, useStore, WEEKDAY_NAMES } from '../store';
 import { uid } from '../storage';
 import type { RoutineDay } from '../types';
@@ -77,6 +78,8 @@ export default function Routines({ onRestart }: { onRestart: () => void }) {
           <Plus size={20} aria-hidden="true" /> New workout
         </button>
       </div>
+
+      <BackupCard />
 
       <details className="card">
         <summary><h2 className="with-icon"><SettingsIcon size={20} aria-hidden="true" /> Settings</h2><ChevronDown size={20} className="chev" aria-hidden="true" /></summary>
@@ -234,6 +237,67 @@ function WorkoutEditor({
           }}
         />
       )}
+    </div>
+  );
+}
+
+const LAST = 'workout-app-lastBackup'; // outside the app's prefix, so it isn't inside backups
+
+/** Save everything to a file, or bring it back from one (new phone, cleared browser). */
+function BackupCard() {
+  const file = useRef<HTMLInputElement>(null);
+  const [last, setLast] = useState(() => localStorage.getItem(LAST));
+  const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(null);
+  const { logs, calLogs } = useStore();
+
+  const save = async () => {
+    if (await shareBackup()) {
+      const now = new Date().toISOString();
+      localStorage.setItem(LAST, now);
+      setLast(now);
+      setMsg({ text: 'Backup saved. Keep the file somewhere safe, like iCloud, Google Drive or email.' });
+    }
+  };
+
+  const restore = async (f: File) => {
+    try {
+      const data = readBackup(await f.text());
+      const n = (Array.isArray(data.logs) ? data.logs.length : 0) + (Array.isArray(data.calLogs) ? data.calLogs.length : 0);
+      if (!confirm(`Restore this backup (${n} workouts)? It replaces everything on this device.`)) return;
+      restoreBackup(data);
+      location.reload();
+    } catch (e) {
+      setMsg({ text: (e as Error).message, bad: true });
+    }
+  };
+
+  const days = last ? Math.floor((Date.now() - Date.parse(last)) / 864e5) : null;
+  return (
+    <div className="card backup-card">
+      <h2 className="with-icon"><ShieldCheck size={20} aria-hidden="true" /> Backup</h2>
+      <p className="muted small">
+        Your progress lives only on this device ({logs.length + calLogs.length} workouts). Save a backup so you never lose it
+        if you clear your browser or get a new phone.
+      </p>
+      <p className="small">
+        {days === null ? 'No backup yet.' : `Last backup: ${days === 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`}.`}
+      </p>
+      <div className="row">
+        <button className="big-primary" onClick={save}><Download size={20} aria-hidden="true" /> Save backup</button>
+        <button className="big-secondary" onClick={() => file.current?.click()}><Upload size={20} aria-hidden="true" /> Restore</button>
+      </div>
+      <input
+        ref={file}
+        type="file"
+        accept="application/json,.json"
+        hidden
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = ''; // same file can be picked again
+          if (f) restore(f);
+        }}
+      />
+      {msg && <p className={'small ' + (msg.bad ? 'error-text' : 'ok-text')} role="status">{msg.text}</p>}
     </div>
   );
 }
