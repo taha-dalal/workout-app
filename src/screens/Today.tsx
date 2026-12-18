@@ -1,16 +1,18 @@
-import { Check, ChevronRight, Dumbbell, Flame, Moon, PartyPopper, Play, Sparkles, Trophy } from 'lucide-react';
+import { Check, ChevronRight, Flower2, Dumbbell, Flame, Moon, PartyPopper, Play, Sparkles, Trophy } from 'lucide-react';
 import { cap, estMinutes, useStore, WEEKDAY_NAMES } from '../store';
 import { coverage, daysAgo } from '../lib/coverage';
 import { muscleWorkout, routineWorkout, suggestedWorkout } from '../lib/startWorkout';
 import { MUSCLES } from '../types';
 import BodyMap from '../components/BodyMap';
 import HeroIcon from '../components/HeroIcon';
-import { weekStreak } from '../lib/streak';
+import { daysTrained, weekGoal, weekStart, weekStreak } from '../lib/streak';
+import MoveDemo from '../components/MoveDemo';
+import { routineMinutes, STRETCH_ROUTINES } from '../data/stretches';
 
 const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
 
 export default function Today({ goToBody }: { goToBody: () => void }) {
-  const { routine, logs, exercises, settings, setActive } = useStore();
+  const { routine, logs, calLogs, exercises, settings, setActive, startStretch } = useStore();
   const now = new Date();
   const hour = now.getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
@@ -35,6 +37,11 @@ export default function Today({ goToBody }: { goToBody: () => void }) {
     setActive(suggestedWorkout(logs, exercises, settings.weeklySetTarget) ?? muscleWorkout(least, logs, exercises));
   };
 
+  // gym and calisthenics both count as a workout
+  const workoutDates = [...logs, ...calLogs].map((l) => l.date);
+  const goal = weekGoal(settings, routine);
+  const doneThisWeek = daysTrained(workoutDates, weekStart(now));
+
   // this week, Monday first
   const monday = new Date(now);
   monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
@@ -44,7 +51,7 @@ export default function Today({ goToBody }: { goToBody: () => void }) {
     return {
       date: d,
       letter: WEEKDAY_NAMES[d.getDay()][0],
-      trained: logs.some((l) => sameDay(new Date(l.date), d)),
+      trained: workoutDates.some((x) => sameDay(new Date(x), d)),
       planned: routine.some((r) => r.weekdays.includes(d.getDay()) && r.exerciseIds.length > 0),
       today: sameDay(d, now),
     };
@@ -107,7 +114,15 @@ export default function Today({ goToBody }: { goToBody: () => void }) {
       )}
 
       <div className="card">
-        <h2>This week</h2>
+        <div className="row space week-head">
+          <div>
+            <h2>This week</h2>
+            <p className="muted small">
+              {doneThisWeek >= goal ? 'Weekly goal reached. Nice!' : `${goal - doneThisWeek} more to reach your goal`}
+            </p>
+          </div>
+          <GoalRing done={doneThisWeek} goal={goal} />
+        </div>
         <div className="week-strip">
           {week.map((d, i) => (
             <div key={i} className={'week-day' + (d.today ? ' today' : '')}>
@@ -118,11 +133,7 @@ export default function Today({ goToBody }: { goToBody: () => void }) {
             </div>
           ))}
         </div>
-        <p className="muted small center">
-          {week.some((d) => d.trained)
-            ? `${week.filter((d) => d.trained).length} of ${week.filter((d) => d.planned).length || '?'} workouts done`
-            : 'Circles show your workout days. They turn green when you finish one.'}
-        </p>
+        {!week.some((d) => d.trained) && <p className="muted small center">Circles show your workout days. They turn green when you finish one.</p>}
       </div>
 
       <button className="card body-preview" onClick={goToBody}>
@@ -142,11 +153,43 @@ export default function Today({ goToBody }: { goToBody: () => void }) {
         </div>
       </button>
 
+      <section className="card stretch-card" aria-labelledby="stretch-h">
+        <h2 id="stretch-h" className="with-icon"><Flower2 size={20} aria-hidden="true" /> Stretch</h2>
+        <p className="muted small">Guided routines with a voice coach. Pick one and follow along.</p>
+        <div className="routine-scroll">
+          {STRETCH_ROUTINES.map((r) => (
+            <button key={r.id} className="routine-tile" onClick={() => startStretch(r.id)}>
+              <span className="routine-thumb" aria-hidden="true">
+                <MoveDemo move={r.items[0].move} equip="body" label={r.items[0].name} thumb />
+              </span>
+              <strong>{r.name}</strong>
+              <span className="muted small">{routineMinutes(r)} min · {r.blurb}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+
       {!trainedToday && todays && missed.length > 0 && missed.length < MUSCLES.length && (
         <button className="ghost full" onClick={quick}>
           <Sparkles size={18} aria-hidden="true" /> Or do a quick workout for missed muscles
         </button>
       )}
+    </div>
+  );
+}
+
+/** Weekly goal progress: a ring that fills (and turns green) as you train. */
+function GoalRing({ done, goal }: { done: number; goal: number }) {
+  const r = 26;
+  const circ = 2 * Math.PI * r;
+  const frac = Math.min(1, done / goal);
+  return (
+    <div className={'goal-ring' + (frac >= 1 ? ' hit' : '')} role="img" aria-label={`${done} of ${goal} workouts this week`}>
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx={32} cy={32} r={r} className="goal-track" />
+        <circle cx={32} cy={32} r={r} className="goal-fill" strokeDasharray={circ} strokeDashoffset={circ * (1 - frac)} transform="rotate(-90 32 32)" />
+      </svg>
+      <span><strong>{Math.min(done, 99)}</strong>/{goal}</span>
     </div>
   );
 }

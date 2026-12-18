@@ -15,9 +15,11 @@ const wrap = (a: number) => ((a % 360) + 360) % 360;
 
 export function poseAt(move: Move, ms: number): Pose {
   const n = move.poses.length;
-  const step = MOVE_MS + HOLD_MS;
+  const go = move.tempo ?? MOVE_MS;
+  const hold = move.hold ?? HOLD_MS;
+  const step = go + hold;
   const i = Math.floor(ms / step) % n;
-  const t = Math.max(0, (ms % step) - HOLD_MS) / MOVE_MS;
+  const t = Math.max(0, (ms % step) - hold) / go;
   return blend(move.poses[i], move.poses[(i + 1) % n], easeInOut(t));
 }
 
@@ -30,17 +32,20 @@ const VIEWS = [
 /**
  * Animated 3D stick figure showing a movement.
  * `thumb` renders one still frame (for lists); otherwise it plays and can be spun around.
+ * `bare` plays without the play / view controls (the stretch player has its own).
  */
 export default function MoveDemo({
   move: key,
   equip,
   label,
   thumb,
+  bare,
 }: {
   move: string;
   equip: Equip;
   label: string;
   thumb?: boolean;
+  bare?: boolean;
 }) {
   const move = MOVES[key];
   const home = move?.view === 'front' ? 270 : 20; // slight 3/4 angle so depth reads at a glance
@@ -131,7 +136,7 @@ export default function MoveDemo({
         {ghost && <g opacity={0.3}>{figure(move, move.poses[0], equip, yaw)}</g>}
         {figure(move, pose, equip, yaw)}
       </svg>
-      {!thumb && (
+      {!thumb && !bare && (
         <div className="demo-controls">
           <button
             className="icon-button play"

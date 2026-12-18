@@ -5,6 +5,7 @@ import { TRACKS, triAngle, type Lm } from './formCheck';
 import { linesFor, newCoach, PHRASES, step, type Coach } from './coach';
 import CLIPS from '../data/voiceClips.json';
 import { slug } from './voice';
+import { stretchLines } from '../data/stretches';
 
 // The animation's joints as MediaPipe landmarks: near side = body's left (odd indices).
 const MAP: [Joint, number][] = [
@@ -45,11 +46,13 @@ describe('camera coach, driven by each exercise animation', () => {
         r = run(r.c, move, 0, 8000, r.t + 33, true);
         expect(r.c.view.count).toBeGreaterThanOrEqual(7);
         expect(r.c.view.cue).toBeNull(); // the demo's form is good
+        expect(r.c.view.score).toBeGreaterThanOrEqual(90);
       } else {
         r = run(r.c, move, 0, cycle(move) * 3, r.t + 33);
         expect(r.c.view.count).toBe(3);
         expect(r.c.view.attempts).toEqual(['full', 'full', 'full']);
         expect(r.said).toEqual(expect.arrayContaining(['1', '2', '3']));
+        expect(r.c.view.score, `clean demo reps score well (good ${r.c.goodMs} bad ${r.c.badMs} fast ${r.c.fast})`).toBeGreaterThanOrEqual(90);
       }
     });
   }
@@ -87,11 +90,19 @@ describe('camera coach flow', () => {
     expect(c.view.count).toBe(0);
     expect(c.view.attempts).toEqual(['short']);
     expect(c.view.cue).toBe(track.kind === 'reps' ? track.short : '');
+    // only attempt was too shallow: depth drags the score down and is the tip
+    expect(c.view.score).toBeLessThan(70);
+    expect(c.view.scoreTip).toBe(track.kind === 'reps' ? track.short : '');
   });
 
   it('every line the coach can say has a recorded voice clip', () => {
     const have = new Set(CLIPS);
     const missing = Object.values(TRACKS).flatMap((t) => linesFor(t, 60)).filter((l) => !have.has(slug(l)));
     expect(missing).toEqual([]);
+  });
+
+  it('every line the stretch coach can say has a recorded voice clip', () => {
+    const have = new Set(CLIPS);
+    expect(stretchLines().filter((l) => !have.has(slug(l)))).toEqual([]);
   });
 });

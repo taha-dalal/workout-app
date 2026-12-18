@@ -12,6 +12,9 @@ import CameraCoach from '../components/CameraCoach';
 import HeroIcon from '../components/HeroIcon';
 import Sheet from '../components/Sheet';
 import { useWakeLock } from '../lib/mobile';
+import { UnlockCards, useAchData } from '../components/Achievements';
+import { newlyEarned } from '../lib/achievements';
+
 
 const name = (id: string) => calExercise(id)?.name ?? id;
 const unitOf = (id: string) => (calExercise(id)?.hold ? 'sec' : 'reps');
@@ -19,6 +22,7 @@ const unitOf = (id: string) => (calExercise(id)?.hold ? 'sec' : 'reps');
 /** A calisthenics session: one set at a time, reps only (or a timer for holds). */
 export default function CalSessionScreen({ onDone }: { onDone: () => void }) {
   const { calActive: s, setCalActive, calLogs, setCalLogs, settings } = useStore();
+  const ach = useAchData();
   useWakeLock();
   const [rest, setRest] = useState<{ next: string; pr: boolean } | null>(null);
   const [sheet, setSheet] = useState<null | 'how' | 'camera' | 'quit'>(null);
@@ -36,7 +40,11 @@ export default function CalSessionScreen({ onDone }: { onDone: () => void }) {
     id: uid(),
     date: new Date().toISOString(),
     entries: s.entries
-      .map((e) => ({ id: e.id, sets: e.sets.filter((x) => x.done && x.reps > 0).map((x) => x.reps) }))
+      .map((e) => {
+        const done = e.sets.filter((x) => x.done && x.reps > 0);
+        const scores = done.flatMap((x) => (x.score === undefined ? [] : [x.score]));
+        return { id: e.id, sets: done.map((x) => x.reps), ...(scores.length ? { scores } : {}) };
+      })
       .filter((e) => e.sets.length),
   });
   const save = () => {
@@ -68,6 +76,7 @@ export default function CalSessionScreen({ onDone }: { onDone: () => void }) {
           <div className="stat"><span className="muted small">Sets</span><strong>{done}</strong></div>
           <div className="stat"><span className="muted small">Reps</span><strong>{reps}</strong></div>
         </div>
+        <UnlockCards list={newlyEarned(ach, { ...ach, calLogs: after })} />
         {unlocked.map((sk) => {
           const lvl = skillLevel(sk, after);
           return (
@@ -85,11 +94,14 @@ export default function CalSessionScreen({ onDone }: { onDone: () => void }) {
           <ul className="plain">
             {s.entries.map((e) => {
               const best = Math.max(0, ...e.sets.filter((x) => x.done).map((x) => x.reps));
+              const scores = e.sets.flatMap((x) => (x.done && x.score !== undefined ? [x.score] : []));
+              const form = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null;
               return (
                 <li key={e.id} className="row space">
                   <span>{name(e.id)}</span>
                   <span className={best >= e.goal ? 'goal-hit' : 'muted'}>
                     {e.sets.filter((x) => x.done).map((x) => x.reps).join(' · ') || 'skipped'} {unitOf(e.id)}
+                    {form !== null && <span className={'form-score ' + (form >= 80 ? 'good' : 'low')}> · Form <strong>{form}</strong></span>}
                   </span>
                 </li>
               );
@@ -109,10 +121,13 @@ export default function CalSessionScreen({ onDone }: { onDone: () => void }) {
   // include sets already done this session, so the same record isn't announced twice
   const best = Math.max(pastBest, ...s.entries.filter((e) => e.id === entry.id).flatMap((e) => e.sets.filter((x) => x.done).map((x) => x.reps)));
   const track = TRACKS[TUTORIALS[entry.id]?.move ?? ''];
-  const setReps = (v: number) =>
+  // a typed or camera-counted number carries forward to the next sets; the form score belongs to this set only
+  const setReps = (v: number, score?: number | null) =>
     update((x) => ({
       ...x,
-      entries: x.entries.map((e, i) => (i !== ei ? e : { ...e, sets: e.sets.map((y, j) => (j >= si && !y.done ? { ...y, reps: v } : y)) })),
+      entries: x.entries.map((e, i) =>
+        i !== ei ? e : { ...e, sets: e.sets.map((y, j) => (j === si && score != null ? { ...y, reps: v, score } : j >= si && !y.done ? { ...y, reps: v } : y)) },
+      ),
     }));
   const finishSet = () => {
     const pr = pastBest > 0 && set.reps > best;
@@ -175,8 +190,8 @@ export default function CalSessionScreen({ onDone }: { onDone: () => void }) {
           name={name(entry.id)}
           goal={entry.goal}
           onClose={() => setSheet(null)}
-          onUse={(n) => {
-            setReps(n);
+          onUse={(n, score) => {
+            setReps(n, score);
             setSheet(null);
           }}
         />

@@ -1,4 +1,4 @@
-import type { WorkoutLog } from '../types';
+import type { RoutineDay, Settings, WorkoutLog } from '../types';
 
 /** Monday 00:00 of the week containing `d`. */
 export function weekStart(d: Date): Date {
@@ -25,3 +25,14 @@ export function weekStreak(logs: WorkoutLog[], now = new Date()): number {
   }
   return streak;
 }
+
+/** Days of the week with a planned (non-empty) workout. */
+export const plannedDays = (routine: RoutineDay[]) =>
+  new Set(routine.filter((d) => d.exerciseIds.length > 0).flatMap((d) => d.weekdays)).size;
+
+/** Workouts-per-week goal: the user's own, else what their plan schedules (else 3). */
+export const weekGoal = (s: Settings, routine: RoutineDay[]) => s.weeklyGoal ?? (plannedDays(routine) || 3);
+
+/** Distinct days, from `from` (inclusive) on, with at least one of these dates. */
+export const daysTrained = (dates: string[], from: Date) =>
+  new Set(dates.filter((d) => new Date(d) >= from).map((d) => new Date(d).toDateString())).size;

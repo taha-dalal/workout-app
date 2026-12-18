@@ -28,7 +28,7 @@ export default function CameraCoach({
   track: Track;
   name: string;
   goal: number;
-  onUse: (n: number) => void;
+  onUse: (n: number, score: number | null) => void;
   onClose: () => void;
 }) {
   useBackClose(onClose);
@@ -198,8 +198,14 @@ export default function CameraCoach({
       <div className="camera-bar">
         {view.phase === 'find' ? (
           <p className="muted small center">{PHONE_TIP} It starts by itself when it sees you.</p>
-        ) : short > 0 ? (
-          <p className="small center"><span className="ok-text">{view.count} good</span> · <span className="warn-text">{short} too shallow</span></p>
+        ) : view.score !== null || short > 0 ? (
+          <p className="small center score-line">
+            {view.score !== null && (
+              <span className={'form-score ' + (view.score >= 80 ? 'good' : 'low')}>Form <strong>{view.score}</strong></span>
+            )}
+            {view.scoreTip && <span className="warn-text"> · {view.scoreTip}</span>}
+            {short > 0 && <> · <span className="ok-text">{view.count} good</span> · <span className="warn-text">{short} too shallow</span></>}
+          </p>
         ) : null}
         <div className="row coach-controls">
           <button className="icon-button" onClick={onClose} aria-label="Close camera"><X size={22} /></button>
@@ -226,7 +232,7 @@ export default function CameraCoach({
             ))}
           </div>
         </div>
-        <button className="big-primary full" disabled={view.count === 0} onClick={() => onUse(view.count)}>
+        <button className="big-primary full" disabled={view.count === 0} onClick={() => onUse(view.count, view.score)}>
           <Check size={20} strokeWidth={3} aria-hidden="true" /> Use {view.count} {unit}
         </button>
       </div>

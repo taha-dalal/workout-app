@@ -1,6 +1,6 @@
 import Sheet from "../components/Sheet";
 import { useCallback, useState } from 'react';
-import { Check, CheckCircle2, Circle, CirclePlay, Dumbbell, List, PartyPopper, PlayCircle, SkipForward, Trophy, X } from 'lucide-react';
+import { Check, CheckCircle2, Circle, CirclePlay, Dumbbell, List, PartyPopper, PlayCircle, SkipForward, Flower2, Trophy, X } from 'lucide-react';
 import HeroIcon from '../components/HeroIcon';
 import { cap, exerciseName, useStore, type ActiveWorkout } from '../store';
 import { isPR, lastTime, records } from '../lib/records';
@@ -14,10 +14,14 @@ import TutorialSheet from '../components/TutorialSheet';
 import Stepper from '../components/Stepper';
 import { useWakeLock } from '../lib/mobile';
 import BodyMap from '../components/BodyMap';
+import { UnlockCards, useAchData } from '../components/Achievements';
+import { newlyEarned } from '../lib/achievements';
+
 
 /** The workout, one set at a time. */
 export default function WorkoutLogger({ onDone }: { onDone: () => void }) {
-  const { active, setActive, logs, setLogs, exercises, settings } = useStore();
+  const { active, setActive, logs, setLogs, exercises, settings, startStretch } = useStore();
+  const ach = useAchData();
   useWakeLock();
   const [rest, setRest] = useState<{ next: string; pr: boolean } | null>(null);
   const [prs, setPrs] = useState<string[]>([]);
@@ -79,7 +83,7 @@ export default function WorkoutLogger({ onDone }: { onDone: () => void }) {
     });
   };
 
-  const save = () => {
+  const save = (coolDown = false) => {
     const entries = active.entries
       .map((e) => ({
         exerciseId: e.exerciseId,
@@ -91,6 +95,7 @@ export default function WorkoutLogger({ onDone }: { onDone: () => void }) {
     }
     setActive(null);
     onDone();
+    if (coolDown) startStretch('cool-down');
   };
 
   const discard = () => {
@@ -143,6 +148,7 @@ export default function WorkoutLogger({ onDone }: { onDone: () => void }) {
           <div className="stat"><span className="muted small">Sets</span><strong>{doneSets}</strong></div>
           <div className="stat"><span className="muted small">Lifted</span><strong>{volume.toLocaleString()} {unit}</strong></div>
         </div>
+        <UnlockCards list={newlyEarned(ach, { ...ach, logs: [...logs, doneLog] })} />
         {prs.length > 0 && (
           <div className="card pr-card">
             <h2 className="with-icon"><Trophy size={20} aria-hidden="true" /> New records</h2>
@@ -153,7 +159,8 @@ export default function WorkoutLogger({ onDone }: { onDone: () => void }) {
           <h2>Muscles you worked</h2>
           <BodyMap cov={cov} target={3} small />
         </div>
-        <button className="go-button" onClick={save}><Check size={26} strokeWidth={3} aria-hidden="true" /> SAVE</button>
+        <button className="go-button" onClick={() => save()}><Check size={26} strokeWidth={3} aria-hidden="true" /> SAVE</button>
+        <button className="ghost full" onClick={() => save(true)}><Flower2 size={18} aria-hidden="true" /> Save &amp; cool down: 5 min stretch</button>
       </div>
     );
   }
@@ -270,7 +277,7 @@ export default function WorkoutLogger({ onDone }: { onDone: () => void }) {
       )}
       {sheet === 'how' && <TutorialSheet exerciseId={entry.exerciseId} onClose={() => setSheet(null)} />}
       {sheet === 'quit' && (
-        <QuitSheet onKeep={() => setSheet(null)} onSave={doneSets > 0 ? save : undefined} onDiscard={discard} />
+        <QuitSheet onKeep={() => setSheet(null)} onSave={doneSets > 0 ? () => save() : undefined} onDiscard={discard} />
       )}
     </div>
   );

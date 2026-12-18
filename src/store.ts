@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react';
-import type { Exercise, RoutineDay, Settings, WorkoutLog } from './types';
+import type { Exercise, RoutineDay, Settings, WeighIn, WorkoutLog } from './types';
 import type { CalLog, CalSession } from './data/calisthenics';
+import type { StretchLog } from './data/stretches';
 
 export interface ActiveSet {
   weight: number;
@@ -32,6 +33,12 @@ export interface Store {
   setCalLogs: (f: (x: CalLog[]) => CalLog[]) => void;
   calActive: CalSession | null;
   setCalActive: (x: CalSession | null | ((x: CalSession | null) => CalSession | null)) => void;
+  stretchLogs: StretchLog[];
+  setStretchLogs: (f: (x: StretchLog[]) => StretchLog[]) => void;
+  bodyweight: WeighIn[];
+  setBodyweight: (f: (x: WeighIn[]) => WeighIn[]) => void;
+  /** Start a guided stretch routine (full screen). */
+  startStretch: (routineId: string) => void;
 }
 
 export const StoreContext = createContext<Store | null>(null);

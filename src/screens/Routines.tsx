@@ -7,6 +7,7 @@ import { uid } from '../storage';
 import type { RoutineDay } from '../types';
 import ExercisePicker from '../components/ExercisePicker';
 import Stepper from '../components/Stepper';
+import { weekGoal } from '../lib/streak';
 
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]; // Monday first
 
@@ -89,6 +90,13 @@ export default function Routines({ onRestart }: { onRestart: () => void }) {
           step={15}
           min={15}
           onChange={(v) => setSettings((s) => ({ ...s, restSeconds: v }))}
+        />
+        <Stepper
+          label="Workouts per week goal"
+          value={weekGoal(settings, routine)}
+          step={1}
+          min={1}
+          onChange={(v) => setSettings((s) => ({ ...s, weeklyGoal: Math.min(7, v) }))}
         />
         <Stepper
           label="Weekly sets goal for each muscle"

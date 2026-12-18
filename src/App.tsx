@@ -3,7 +3,7 @@ import { BicepsFlexed, BookOpen, ClipboardList, House, PersonStanding, TrendingU
 import { BUILTIN_EXERCISES } from './data/exercises';
 import { useStored } from './storage';
 import { DEFAULT_SETTINGS, StoreContext, type ActiveWorkout, type Store } from './store';
-import type { Exercise, RoutineDay, Settings, WorkoutLog } from './types';
+import type { Exercise, RoutineDay, Settings, WeighIn, WorkoutLog } from './types';
 import Today from './screens/Today';
 import WorkoutLogger from './screens/WorkoutLogger';
 import Routines from './screens/Routines';
@@ -27,6 +27,8 @@ import Library from './screens/Library';
 import Calisthenics from './screens/Calisthenics';
 import CalSessionScreen from './screens/CalSession';
 import type { CalLog, CalSession } from './data/calisthenics';
+import type { StretchLog } from './data/stretches';
+import StretchSession from './screens/StretchSession';
 
 const TABS = [
   { id: 'today', label: 'Home', Icon: House },
@@ -64,6 +66,10 @@ export default function App() {
   const [active, setActive] = useStored<ActiveWorkout | null>('active', null);
   const [calLogs, setCalLogs] = useStored<CalLog[]>('calLogs', []);
   const [calActive, setCalActive] = useStored<CalSession | null>('calActive', null);
+  const [stretchLogs, setStretchLogs] = useStored<StretchLog[]>('stretchLogs', []);
+  const [bodyweight, setBodyweight] = useStored<WeighIn[]>('bodyweight', []);
+  // a stretch routine is a few minutes: not worth resuming after a reload
+  const [stretching, setStretching] = useState<string | null>(null);
 
   // Theme: follow the phone's setting unless the user picked one.
   useEffect(() => {
@@ -103,6 +109,11 @@ export default function App() {
     setCalLogs,
     calActive,
     setCalActive,
+    stretchLogs,
+    setStretchLogs,
+    bodyweight,
+    setBodyweight,
+    startStretch: setStretching,
   };
 
   const go = (t: Tab) => {
@@ -115,6 +126,7 @@ export default function App() {
   let content;
   if (active) content = <WorkoutLogger onDone={() => go('today')} />;
   else if (calActive) content = <CalSessionScreen onDone={() => go('cali')} />;
+  else if (stretching) content = <StretchSession routineId={stretching} onDone={() => setStretching(null)} />;
   else if (routine.length === 0) content = <Onboarding onDone={(custom) => go(custom ? 'plan' : 'today')} />;
   else
     content = (
@@ -131,7 +143,7 @@ export default function App() {
   return (
     <StoreContext.Provider value={store}>
       <main className="app"><Suspense fallback={null}>{content}</Suspense></main>
-      {!active && !calActive && routine.length > 0 && (
+      {!active && !calActive && !stretching && routine.length > 0 && (
         <nav className="tabbar" aria-label="Main">
           {TABS.map(({ id, label, Icon }) => (
             <button

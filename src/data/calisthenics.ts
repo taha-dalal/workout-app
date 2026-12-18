@@ -38,14 +38,15 @@ export const calExercise = (id: string): Exercise | undefined =>
 export interface CalLog {
   id: string;
   date: string;
-  entries: { id: string; sets: number[] }[];
+  /** scores: camera form scores (0-100) of the sets that used the camera coach; missing in older logs */
+  entries: { id: string; sets: number[]; scores?: number[] }[];
 }
 
 /** A session in progress. */
 export interface CalSession {
   startedAt: string;
   title: string;
-  entries: { id: string; goal: number; sets: { reps: number; done: boolean }[] }[];
+  entries: { id: string; goal: number; sets: { reps: number; done: boolean; score?: number }[] }[];
 }
 
 /** One step of a skill. Beat `goal` reps (or seconds, for holds) in a single set to unlock the next step. */

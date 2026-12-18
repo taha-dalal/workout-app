@@ -22,6 +22,9 @@ export interface CoachView {
   /** One entry per attempt: counted, or turned back too early. */
   attempts: ('full' | 'short')[];
   goalHit: boolean;
+  /** 0-100 grade of the set so far (null until there's something to grade), and its weakest part. */
+  score: number | null;
+  scoreTip: string | null;
 }
 
 export interface Coach {
@@ -40,12 +43,21 @@ export interface Coach {
   lastCue: { text: string; at: number };
   /** keep the current tip on screen until then, so it can be read */
   cueUntil: number;
+  /** time tracked with good / bad form during the set (for the score) */
+  goodMs: number;
+  badMs: number;
+  /** reps done faster than TEMPO_MS, and when the last rep (or the set) started */
+  fast: number;
+  repFrom: number;
 }
 
 const FIND_MS = 900; // be fully in view this long before the countdown starts
 const LOSE_MS = 1500; // out of view this long during a set = paused
 const CUE_REPEAT_MS = 4500;
 const CUE_SHOW_MS = 2000;
+const TEMPO_MS = 1000; // a rep quicker than this is rushed
+/** Score tips: shown, not spoken. */
+export const TIPS = { form: 'Watch your form', slow: 'Slow down' };
 
 const WORDS: Record<Part, string> = { sh: 'shoulders', el: 'elbows', wr: 'hands', hip: 'hips', kn: 'knees', an: 'feet' };
 export const PHRASES = {
@@ -77,7 +89,11 @@ export function newCoach(track: Track, goal: number): Coach {
     lastT: 0,
     lastCue: { text: '', at: -1e9 },
     cueUntil: 0,
-    view: { phase: 'find', count: 0, cue: PHRASES.whole, state: 'none', side: null, angle: null, depth: 0, countdown: null, attempts: [], goalHit: false },
+    goodMs: 0,
+    badMs: 0,
+    fast: 0,
+    repFrom: 0,
+    view: { phase: 'find', count: 0, cue: PHRASES.whole, state: 'none', side: null, angle: null, depth: 0, countdown: null, attempts: [], goalHit: false, score: null, scoreTip: null },
   };
 }
 
@@ -120,7 +136,10 @@ export function step(c: Coach, lms: Lm[] | undefined, t: number, aspect: number)
       n.lastCue = { text, at: t };
     }
   };
-  const done = () => ({ c: { ...n, view: v }, say });
+  const done = () => {
+    Object.assign(v, formScore(n, v));
+    return { c: { ...n, view: v }, say };
+  };
 
   // ---------- nobody (fully) in view ----------
   if (side === null) {
@@ -165,6 +184,7 @@ export function step(c: Coach, lms: Lm[] | undefined, t: number, aspect: number)
         v.phase = 'go';
         v.countdown = null;
         say.push(PHRASES.go);
+        n.repFrom = t;
         n.lastCue = { text: PHRASES.go, at: t };
       } else {
         v.countdown = left;
@@ -177,6 +197,8 @@ export function step(c: Coach, lms: Lm[] | undefined, t: number, aspect: number)
 
   // ---------- holds: seconds count only while the form is right ----------
   if (c.track.kind === 'hold') {
+    if (bad) n.badMs += dt;
+    else n.goodMs += dt;
     if (bad) {
       cueOut(bad);
       return done();
@@ -201,7 +223,11 @@ export function step(c: Coach, lms: Lm[] | undefined, t: number, aspect: number)
 
   // ---------- reps ----------
   const tr = c.track;
-  const pos = formCue(lms!, [tr.pos], side, aspect);
+  // the start position only matters between reps: at the top of a pull-up the shoulders pass the hands
+  const between = n.counter.phase === 'rest' && n.counter.peak === null;
+  const pos = between ? formCue(lms!, [tr.pos], side, aspect) : null;
+  if (pos || bad) n.badMs += dt;
+  else n.goodMs += dt;
   if (pos) {
     v.angle = null;
     v.depth = 0;
@@ -217,6 +243,8 @@ export function step(c: Coach, lms: Lm[] | undefined, t: number, aspect: number)
   if (r.event === 'rep') {
     v.count = n.counter.reps;
     v.attempts = [...v.attempts, 'full'];
+    if (t - n.repFrom < TEMPO_MS) n.fast++;
+    n.repFrom = t;
     say.push(String(v.count));
     const left = c.goal - v.count;
     if (c.goal && left === 0) {
@@ -235,6 +263,26 @@ export function step(c: Coach, lms: Lm[] | undefined, t: number, aspect: number)
   }
   cueOut(bad);
   return done();
+}
+
+/**
+ * Form score: reps = 40% depth (full vs too-shallow attempts) + 40% form (time with good form)
+ * + 20% tempo (reps not rushed); holds = share of the time held with good form.
+ */
+export function formScore(c: Coach, v: CoachView): { score: number | null; scoreTip: string | null } {
+  const tracked = c.goodMs + c.badMs;
+  const form = tracked ? c.goodMs / tracked : 1;
+  if (c.track.kind === 'hold') {
+    if (tracked < 1000) return { score: null, scoreTip: null };
+    return { score: Math.round(100 * form), scoreTip: form < 0.9 ? TIPS.form : null };
+  }
+  if (!v.attempts.length) return { score: null, scoreTip: null };
+  const full = v.attempts.filter((a) => a === 'full').length;
+  const depth = full / v.attempts.length;
+  const tempo = full ? 1 - c.fast / full : 1;
+  const parts: [number, string][] = [[depth, c.track.short], [form, TIPS.form], [tempo, TIPS.slow]];
+  const [worst, tip] = parts.reduce((a, b) => (b[0] < a[0] ? b : a));
+  return { score: Math.round(100 * (0.4 * depth + 0.4 * form + 0.2 * tempo)), scoreTip: worst < 0.9 ? tip : null };
 }
 
 /** Every line the coach can say for a track (to fetch voice clips before they're needed). */

@@ -39,6 +39,9 @@ export interface Move {
   props?: Prop[];
   /** Joints that hold the weight (barbell plate, dumbbell, kettlebell). */
   grip?: Joint[];
+  /** ms to move between poses / pause at each pose (defaults: one controlled rep). */
+  tempo?: number;
+  hold?: number;
 }
 
 export const BONES = { torso: 50, head: 17, upper: 28, fore: 26, thigh: 40, shin: 40, foot: 12 };
@@ -73,7 +76,7 @@ export function solve(p: Pose, view: 'side' | 'front' = 'side'): Record<Joint, P
   const sp = front ? 0 : rad(p.spread ?? 0);
   const limb = (from: Pt3, a: number, len: number, side: 1 | -1): Pt3 => {
     const d = dir(a, plane);
-    return [from[0] + d[0] * Math.cos(sp) * len, from[1] + d[1] * Math.cos(sp) * len, from[2] + side * Math.sin(sp) * len];
+    return [from[0] + d[0] * Math.cos(sp) * len, from[1] + d[1] * Math.cos(sp) * len, from[2] + (d[2] * Math.cos(sp) + side * Math.sin(sp)) * len];
   };
   const el = limb(shR, p.torso + p.arm[0], BONES.upper, 1);
   const ha = limb(el, p.torso + p.arm[1], BONES.fore, 1);
@@ -143,6 +146,8 @@ export function blend(a: Pose, b: Pose, t: number): Pose {
 }
 
 // ---------- building blocks ----------
+// stretches breathe slowly in and out of the position
+const SLOW = { tempo: 2600, hold: 700 };
 const STAND: Pose = { at: ['an', 100, 183], torso: 0, arm: [180, 180], leg: [180, 180, 90] };
 const s = (p: Partial<Pose>): Pose => ({ ...STAND, ...p });
 const W = [-12, 12]; // furniture half-width either side of the body
@@ -519,4 +524,119 @@ export const MOVES: Record<string, Move> = {
     poses: [s({ leg: [155, 185, 90], leg2: [205, 200, 90] }), s({ leg: [205, 200, 90], leg2: [155, 185, 90] })],
     grip: ['ha'],
   },
+
+  // ----- stretches: ease into the stretch, breathe out of it a little (slow tempo) -----
+  armCircles: {
+    poses: [s({ arm: [350, 350] }), s({ arm: [90, 90] }), s({ arm: [180, 180] }), s({ arm: [260, 260] })],
+    tempo: 650,
+    hold: 0,
+  },
+  legSwings: {
+    poses: [
+      s({ at: ['an2', 100, 183], arm: [95, 95], arm2: [170, 170], leg: [132, 140, 90], leg2: [180, 180, 90] }),
+      s({ at: ['an2', 100, 183], arm: [95, 95], arm2: [170, 170], leg: [218, 212, 110], leg2: [180, 180, 90] }),
+    ],
+    tempo: 750,
+    hold: 80,
+  },
+  // heel pulled to the glute, the near hand holds the ankle
+  quadStretch: {
+    poses: [
+      { at: ['an2', 100, 183], torso: 0, arm: [214, 212], arm2: [150, 140], leg: [200, 330, 300], leg2: [180, 180, 90] },
+      { at: ['an2', 100, 183], torso: 4, arm: [216, 214], arm2: [150, 140], leg: [212, 342, 300], leg2: [180, 180, 90] },
+    ],
+    ...SLOW,
+  },
+  forwardFold: { poses: [s({ torso: 90, arm: [90, 90] }), s({ torso: 118, arm: [62, 62] })], ...SLOW },
+  // back knee down, hips sink forward
+  hipFlexor: {
+    poses: [
+      { at: ['kn2', 90, 179], torso: 0, arm: [142, 144], leg: [94, 176, 90], leg2: [180, 270, 300] },
+      { at: ['kn2', 90, 179], torso: 352, arm: [145, 147], leg: [93, 197, 90], leg2: [202, 270, 300] },
+    ],
+    ...SLOW,
+  },
+  // hands on the wall, back heel pressed down
+  calfWall: {
+    poses: [
+      { at: ['an2', 70, 183], torso: 14, arm: [81, 79], leg: [157, 169, 90], leg2: [198, 198, 90] },
+      { at: ['an2', 70, 183], torso: 26, arm: [117, 19], leg: [144, 203, 90], leg2: [210, 210, 90] },
+    ],
+    props: [{ kind: 'path', d: 'M170 -28 V183', w: 4, z: [-30, 30] }],
+    ...SLOW,
+  },
+  childsPose: {
+    poses: [
+      { at: ['kn', 112, 180], torso: 68, head: 30, arm: [44, 58], leg: [100, 270, 270] },
+      { at: ['kn', 112, 180], torso: 76, head: 30, arm: [33, 36], leg: [100, 270, 270] },
+    ],
+    ...SLOW,
+  },
+  // back rounds (head tucks), then arches (head lifts); hands and knees stay put
+  catCow: {
+    poses: [
+      { at: ['kn', 60, 180], torso: 70, head: 40, arm: [104, 106], leg: [180, 270, 270] },
+      { at: ['kn', 60, 180], torso: 78, head: 320, arm: [86, 113], leg: [180, 270, 270] },
+    ],
+    ...SLOW,
+  },
+  cobra: {
+    poses: [
+      { at: ['hip', 90, 178], torso: 70, head: 350, arm: [158, 25], leg: [268, 268, 270] },
+      { at: ['hip', 90, 178], torso: 48, head: 330, arm: [150, 67], leg: [268, 268, 270] },
+    ],
+    ...SLOW,
+  },
+  // hands and feet planted; knees soften, then hips push back and the legs straighten
+  downDog: {
+    poses: [
+      { at: ['ha', 150, 183], torso: 149, arm: [0, 0], leg: [205, 207, 70] },
+      { at: ['ha', 150, 183], torso: 137, arm: [0, 0], leg: [200, 198, 70] },
+    ],
+    ...SLOW,
+  },
+  seatedFold: {
+    poses: [
+      { at: ['hip', 55, 176], torso: 25, head: 20, arm: [105, 107], leg: [90, 90, 10] },
+      { at: ['hip', 55, 176], torso: 58, head: 20, arm: [34, 88], leg: [90, 90, 10] },
+    ],
+    ...SLOW,
+  },
+  kneeHug: {
+    poses: [
+      { at: ['hip', 85, 179], torso: 90, head: 340, arm: [245, 174], leg: [40, 240, 220] },
+      { at: ['hip', 85, 179], torso: 90, head: 340, arm: [226, 188], leg: [18, 215, 220] },
+    ],
+    ...SLOW,
+  },
+  // forearm on a door frame behind, step through
+  doorwayChest: {
+    poses: [
+      { at: ['an2', 96, 183], torso: 0, arm: [277, 316], arm2: [175, 170], leg: [164, 166, 90], leg2: [190, 190, 90] },
+      { at: ['an2', 96, 183], torso: 10, arm: [281, 283], arm2: [175, 170], leg: [158, 160, 90], leg2: [190, 190, 90] },
+    ],
+    props: [{ kind: 'path', d: 'M62 -28 V183', w: 4, z: [-30, 30] }],
+    ...SLOW,
+  },
+  // front view: right arm across the chest, the left hand pulls it in
+  crossBody: {
+    view: 'front',
+    poses: [s({ arm: [238, 238], arm2: [139, 268] }), s({ arm: [252, 252], arm2: [158, 300] })],
+    ...SLOW,
+  },
+  // right hand behind the head, the left hand eases the elbow back
+  tricepsStretch: {
+    view: 'front',
+    poses: [s({ arm: [350, 190], arm2: [349, 99] }), s({ arm: [340, 200], arm2: [338, 98] })],
+    ...SLOW,
+  },
+  sideBend: {
+    view: 'front',
+    poses: [
+      s({ torso: 350, arm: [355, 345], arm2: [205, 150], leg: [168, 180, 90] }),
+      s({ torso: 335, arm: [350, 335], arm2: [205, 150], leg: [168, 180, 90] }),
+    ],
+    ...SLOW,
+  },
 };
+

@@ -253,3 +253,50 @@ describe('backup', () => {
     expect(() => readBackup('{"app":"workout-tracker-backup","data":{"logs":5}}')).toThrow(/damaged/);
   });
 });
+
+describe('stretches', async () => {
+  const { STRETCHES, STRETCH_ROUTINES, routineMinutes } = await import('../data/stretches');
+  const { MOVES } = await import('../data/moves');
+  it('every stretch has an animation and every routine is a few minutes', () => {
+    for (const s of STRETCHES) expect(MOVES[s.move], s.id).toBeDefined();
+    for (const r of STRETCH_ROUTINES) {
+      expect(r.items.length, r.id).toBeGreaterThan(3);
+      expect(routineMinutes(r), r.id).toBeGreaterThanOrEqual(3);
+      expect(routineMinutes(r), r.id).toBeLessThanOrEqual(8);
+    }
+  });
+});
+
+describe('achievements', async () => {
+  const { earned, newlyEarned } = await import('./achievements');
+  const { BUILTIN_EXERCISES } = await import('../data/exercises');
+  const day = (n: number) => new Date(2026, 0, 5 + n, 12).toISOString(); // Mon 5 Jan 2026 + n days
+  const gym = (n: number, weight = 100, reps = 5) => ({ id: `g${n}`, date: day(n), entries: [{ exerciseId: 'bench-press', sets: [{ weight, reps }] }] });
+  const base = { logs: [], calLogs: [], stretchLogs: [], bodyweight: [], exercises: BUILTIN_EXERCISES };
+
+  it('starts with nothing', () => expect(earned(base).size).toBe(0));
+
+  it('counts a 4-week streak only when the weeks are back to back', () => {
+    expect(earned({ ...base, logs: [gym(0), gym(7), gym(14), gym(21)] }).has('streak-4')).toBe(true);
+    expect(earned({ ...base, logs: [gym(0), gym(7), gym(21), gym(28)] }).has('streak-4')).toBe(false);
+  });
+
+  it('a heavier set is a record, the same set again is not', () => {
+    expect(earned({ ...base, logs: [gym(0), gym(2, 105)] }).has('first-pr')).toBe(true);
+    expect(earned({ ...base, logs: [gym(0), gym(2)] }).has('first-pr')).toBe(false);
+  });
+
+  it('adds up calisthenics reps but not hold seconds, and finds a 90+ form score', () => {
+    const cal = (sets: number[], id = 'push-up', scores?: number[]) => ({ id: 'c', date: day(0), entries: [{ id, sets, ...(scores ? { scores } : {}) }] });
+    const d = { ...base, calLogs: [cal([50, 50]), cal([600], 'plank')] };
+    expect(earned(d).has('cal-reps-100')).toBe(true);
+    expect(earned({ ...base, calLogs: [cal([50, 49]), cal([600], 'plank')] }).has('cal-reps-100')).toBe(false);
+    expect(earned({ ...base, calLogs: [cal([10], 'push-up', [88, 91])] }).has('form-90')).toBe(true);
+  });
+
+  it('reports only what the new workout unlocked', () => {
+    const before = { ...base, logs: [gym(0)] };
+    const after = { ...before, logs: [gym(0), gym(2, 110)], bodyweight: [{ date: day(2), weight: 180 }] };
+    expect(newlyEarned(before, after).map((a) => a.id).sort()).toEqual(['first-pr', 'first-weigh-in']);
+  });
+});
