@@ -48,7 +48,6 @@ export default function Onboarding({ onDone }: { onDone: (custom: boolean) => vo
       <div className="hero">
         <HeroIcon icon={Scale} />
         <h1>Pounds or kilos?</h1>
-        <p className="muted">For the weights you lift.</p>
       </div>
       <div className="big-choices two">
         {(['lb', 'kg'] as const).map((u) => (

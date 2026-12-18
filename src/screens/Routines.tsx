@@ -44,7 +44,6 @@ export default function Routines({ onRestart }: { onRestart: () => void }) {
     <div className="screen">
       <header>
         <h1>My Plan</h1>
-        <p className="muted">Tap a day to change what you do on it.</p>
       </header>
 
       <div className="card no-pad">

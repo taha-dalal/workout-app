@@ -53,9 +53,6 @@ export default function CoverageScreen() {
     <div className="screen">
       <header>
         <h1>Your Body</h1>
-        <p className="muted">
-          {mode === 'trained' ? 'How much each muscle has been trained.' : 'Which muscles are ready to train today.'}
-        </p>
       </header>
 
       <div className="segmented">

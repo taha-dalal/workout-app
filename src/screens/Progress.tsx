@@ -93,7 +93,6 @@ function ExerciseProgress() {
 
       <div className="card">
         <h2 className="with-icon"><Trophy size={20} aria-hidden="true" /> Personal records</h2>
-        <p className="muted small">Your best reps at each weight</p>
         <ul className="plain">
           {repPRs.map(([w, r]) => (
             <li key={w} className="row space">
@@ -149,9 +148,7 @@ function BodyWeight() {
             <Line type="monotone" dataKey="weight" stroke="#F97316" strokeWidth={2} dot />
           </LineChart>
         </ResponsiveContainer>
-      ) : (
-        <p className="muted small">{last ? 'Weigh in again on another day to see your trend.' : 'Weigh in now and then to see your trend. It stays on this phone.'}</p>
-      )}
+      ) : null}
       <Stepper label={`Today's weight (${settings.unit})`} value={value} step={step} onChange={setValue} />
       <button className="primary full" onClick={log}>
         <Check size={18} strokeWidth={3} aria-hidden="true" /> {loggedToday ? 'Update today' : 'Log weight'}

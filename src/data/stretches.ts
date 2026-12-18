@@ -43,7 +43,6 @@ export const STRETCHES = BASE;
 export interface StretchRoutine {
   id: string;
   name: string;
-  blurb: string;
   items: RoutineItem[];
 }
 
@@ -51,31 +50,26 @@ export const STRETCH_ROUTINES: StretchRoutine[] = [
   {
     id: 'wake-up',
     name: 'Wake-up',
-    blurb: 'Loosen up for the day.',
     items: [at('arm-circles', 30), at('leg-swings', 20), at('cat-cow', 40), at('down-dog', 30), at('forward-fold', 30), at('side-bend', 20), at('quad', 25)],
   },
   {
     id: 'cool-down',
     name: 'Cool-down',
-    blurb: 'Right after a workout.',
     items: [at('forward-fold', 30), at('quad', 30), at('hip-flexor', 30), at('cross-body', 20), at('triceps', 20), at('childs-pose', 40)],
   },
   {
     id: 'hips-legs',
     name: 'Hips & legs',
-    blurb: 'Tight hips, hamstrings and calves.',
     items: [at('leg-swings', 20), at('hip-flexor', 40), at('quad', 30), at('seated-fold', 45), at('calf', 30), at('knee-hug', 40), at('childs-pose', 40)],
   },
   {
     id: 'upper-body',
     name: 'Upper body',
-    blurb: 'Shoulders, chest and posture.',
     items: [at('arm-circles', 30), at('doorway-chest', 30), at('cross-body', 30), at('triceps', 30), at('cat-cow', 40), at('cobra', 30), at('childs-pose', 40)],
   },
   {
     id: 'desk-break',
     name: 'Desk break',
-    blurb: 'Quick reset, no floor needed.',
     items: [at('arm-circles', 20), at('side-bend', 15), at('cross-body', 15), at('forward-fold', 30), at('quad', 20)],
   },
 ];

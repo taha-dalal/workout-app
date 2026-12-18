@@ -27,7 +27,6 @@ export default function Calisthenics() {
     <div className="screen">
       <header>
         <h1>Calisthenics</h1>
-        <p className="muted">Bodyweight skills, one step at a time. Beat a step's goal in one set to unlock the next.</p>
       </header>
 
       <div className="stats">
@@ -38,7 +37,6 @@ export default function Calisthenics() {
 
       <div className="hero-card">
         <p className="eyebrow">Today's session</p>
-        <p className="muted small">Your current step in every skill, 3 sets each.</p>
         <button className="go-button" onClick={() => setCalActive(newSession('Calisthenics', today))}>
           START <Play size={24} fill="currentColor" aria-hidden="true" />
         </button>
@@ -78,10 +76,7 @@ function SkillCard({ skill, onHow, onTrain }: { skill: Skill; onHow: (id: string
   return (
     <section className="card skill" aria-label={`${skill.name} skill`}>
       <div className="row space">
-        <div>
-          <h2>{skill.name}</h2>
-          <p className="muted small">{skill.blurb}</p>
-        </div>
+        <h2>{skill.name}</h2>
         <span className="badge">{mastered ? 'Mastered' : `Step ${level + 1} of ${skill.levels.length}`}</span>
       </div>
 

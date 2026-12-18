@@ -21,7 +21,6 @@ export default function Library() {
     <div className="screen">
       <header>
         <h1>Exercises</h1>
-        <p className="muted">{exercises.length} moves. Tap one to see how it's done.</p>
       </header>
       <label className="search-field">
         <Search size={20} aria-hidden="true" />

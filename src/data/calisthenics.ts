@@ -58,7 +58,6 @@ export interface Level {
 export interface Skill {
   id: string;
   name: string;
-  blurb: string;
   levels: Level[];
 }
 
@@ -67,7 +66,6 @@ export const SKILLS: Skill[] = [
   {
     id: 'push',
     name: 'Push-Up',
-    blurb: 'From the wall to one arm.',
     levels: [
       { id: 'wall-push-up', goal: 20 },
       { id: 'incline-push-up', goal: 15 },
@@ -81,7 +79,6 @@ export const SKILLS: Skill[] = [
   {
     id: 'pull',
     name: 'Pull-Up',
-    blurb: 'From hanging on to 10 clean pull-ups.',
     levels: [
       { id: 'dead-hang', goal: 30 },
       { id: 'scap-pull', goal: 10 },
@@ -94,7 +91,6 @@ export const SKILLS: Skill[] = [
   {
     id: 'squat',
     name: 'Squat',
-    blurb: 'From a chair to a pistol squat.',
     levels: [
       { id: 'chair-squat', goal: 15 },
       { id: 'air-squat', goal: 20 },
@@ -106,7 +102,6 @@ export const SKILLS: Skill[] = [
   {
     id: 'core',
     name: 'Core',
-    blurb: 'From crunches to an L-sit.',
     levels: [
       { id: 'crunch', goal: 20 },
       { id: 'plank', goal: 45 },
@@ -120,7 +115,6 @@ export const SKILLS: Skill[] = [
   {
     id: 'dip',
     name: 'Dip',
-    blurb: 'Strong triceps and chest.',
     levels: [
       { id: 'bench-dip', goal: 15 },
       { id: 'negative-dip', goal: 6 },
@@ -130,7 +124,6 @@ export const SKILLS: Skill[] = [
   {
     id: 'handstand',
     name: 'Handstand',
-    blurb: 'From pike push-ups to handstand push-ups.',
     levels: [
       { id: 'pike-push-up', goal: 10 },
       { id: 'wall-handstand', goal: 30 },

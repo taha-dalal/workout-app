@@ -110,7 +110,6 @@ export default function Today({ goToBody }: { goToBody: () => void }) {
           <button className="go-button secondary" onClick={quick}>
             Work out anyway
           </button>
-          <p className="muted small center">We'll pick exercises for the muscles you've missed.</p>
         </div>
       )}
 
@@ -134,7 +133,6 @@ export default function Today({ goToBody }: { goToBody: () => void }) {
             </div>
           ))}
         </div>
-        {!week.some((d) => d.trained) && <p className="muted small center">Circles show your workout days. They turn green when you finish one.</p>}
       </div>
 
       <button className="card body-preview" onClick={goToBody}>
@@ -143,9 +141,7 @@ export default function Today({ goToBody }: { goToBody: () => void }) {
         </div>
         <div className="body-preview-text">
           <h2>Your muscles this week</h2>
-          {missed.length === MUSCLES.length ? (
-            <p className="muted">Work out and watch your body light up.</p>
-          ) : missed.length > 0 ? (
+          {missed.length === MUSCLES.length ? null : missed.length > 0 ? (
             <p className="muted">Not trained yet: <strong className="warn-text">{missed.map(cap).join(', ')}</strong></p>
           ) : (
             <p className="success-text"><Trophy size={16} aria-hidden="true" /> Every muscle trained!</p>
@@ -156,7 +152,6 @@ export default function Today({ goToBody }: { goToBody: () => void }) {
 
       <section className="card stretch-card" aria-labelledby="stretch-h">
         <h2 id="stretch-h" className="with-icon"><Flower2 size={20} aria-hidden="true" /> Stretch</h2>
-        <p className="muted small">Guided routines with a voice coach. Pick one and follow along.</p>
         <div className="routine-scroll">
           {STRETCH_ROUTINES.map((r) => (
             <button key={r.id} className="routine-tile" onClick={() => startStretch(r.id)}>
@@ -164,7 +159,7 @@ export default function Today({ goToBody }: { goToBody: () => void }) {
                 <MoveDemo move={r.items[0].move} equip="body" label={r.items[0].name} thumb />
               </span>
               <strong>{r.name}</strong>
-              <span className="muted small">{routineMinutes(r)} min · {r.blurb}</span>
+              <span className="muted small">{routineMinutes(r)} min</span>
             </button>
           ))}
         </div>
