@@ -122,6 +122,9 @@ svg { flex-shrink: 0; }
 .warn-text { color: var(--amber); }
 .success-text { color: var(--green-ink); font-weight: 600; }
 .section-title { margin: 8px 4px -4px; }
+.lift-pick { display: flex; flex-direction: column; gap: 4px; }
+.set-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.set-chips button { font-variant-numeric: tabular-nums; }
 
 .row { display: flex; gap: 8px; align-items: center; }
 .row.space { justify-content: space-between; }
@@ -315,6 +318,7 @@ details[open] summary { margin-bottom: 8px; }
   width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
   background: var(--tint); color: var(--muted); font-weight: 700;
 }
+button.set-dot { padding: 0; border: none; width: 44px; height: 44px; min-height: 44px; }
 .set-dot.done { background: var(--green); color: var(--on-green); animation: pop 320ms var(--ease-out); }
 .set-dot.current { background: var(--accent); color: var(--on-accent); box-shadow: 0 0 0 4px #f9731640; }
 .set-label { font-weight: 700; font-size: 1.1rem; margin: 0; }
@@ -349,6 +353,7 @@ details[open] summary { margin-bottom: 8px; }
   position: absolute; inset: 0; display: grid; place-items: center;
   font-size: 3.6rem; font-weight: 800; font-variant-numeric: tabular-nums;
 }
+.ring-time.over { position: static; font-size: 2.6rem; color: var(--green-ink); margin: 24px 0; }
 .next-up { font-size: 1.15rem; font-weight: 600; margin: 0; max-width: 420px; }
 .pr-banner {
   background: linear-gradient(90deg, #a16207, #f59e0b); color: #1c1003; font-weight: 800;

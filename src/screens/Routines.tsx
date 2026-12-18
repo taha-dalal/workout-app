@@ -1,6 +1,6 @@
 import Sheet from "../components/Sheet";
 import { useRef, useState } from 'react';
-import { ArrowLeft, ChevronDown, ChevronRight, ChevronUp, Moon, Plus, Settings as SettingsIcon, Sun, MonitorSmartphone, X, Download, Upload, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronRight, ChevronUp, Moon, Plus, Settings as SettingsIcon, Sun, MonitorSmartphone, X, Download, Upload, ShieldCheck, RotateCcw } from 'lucide-react';
 import { readBackup, restoreBackup, shareBackup } from '../lib/backup';
 import { exerciseName, useStore, WEEKDAY_NAMES } from '../store';
 import { uid } from '../storage';
@@ -306,6 +306,18 @@ function BackupCard() {
         }}
       />
       {msg && <p className={'small ' + (msg.bad ? 'error-text' : 'ok-text')} role="status">{msg.text}</p>}
+      <button
+        className="danger ghost full"
+        onClick={() => {
+          if (!confirm("Erase all workouts, plans, weigh-ins and settings on this phone? This can't be undone. Save a backup first if you might want it.")) return;
+          restoreBackup({});
+          localStorage.removeItem(LAST);
+          sessionStorage.clear();
+          location.reload();
+        }}
+      >
+        <RotateCcw size={18} aria-hidden="true" /> Reset app
+      </button>
     </div>
   );
 }

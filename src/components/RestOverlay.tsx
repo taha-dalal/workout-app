@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Play, Plus, Trophy } from 'lucide-react';
+import { Play, Plus, Trophy, Undo2 } from 'lucide-react';
 import { audio } from '../lib/audio';
 
 function beep() {
@@ -28,17 +28,21 @@ export default function RestOverlay({
   next,
   pr,
   onClose,
+  onUndo,
 }: {
   seconds: number;
   next: string;
   pr: boolean;
   onClose: () => void;
+  onUndo?: () => void;
 }) {
   const [endsAt, setEndsAt] = useState(() => Date.now() + seconds * 1000);
   const [total, setTotal] = useState(seconds);
   const [now, setNow] = useState(Date.now());
   const closed = useRef(false);
   const [closing, setClosing] = useState(false);
+  // time ran out while the phone was locked or the app hidden: stay open and show how long ago
+  const [over, setOver] = useState(false);
   // fade out, then unmount (instant with reduced motion)
   const close = () => {
     if (closing) return;
@@ -55,8 +59,11 @@ export default function RestOverlay({
   useEffect(() => {
     if (left === 0 && !closed.current) {
       closed.current = true;
-      beep();
-      close();
+      if (now - endsAt > 2000) setOver(true);
+      else {
+        beep();
+        close();
+      }
     }
   });
 
@@ -67,7 +74,12 @@ export default function RestOverlay({
   return (
     <div className={"rest-overlay" + (closing ? " closing" : "")}>
       {pr && <div className="pr-banner" role="status"><Trophy size={20} aria-hidden="true" /> New personal record!</div>}
-      <p className="eyebrow">Rest</p>
+      <p className="eyebrow">{over ? 'Rest is over' : 'Rest'}</p>
+      {over ? (
+        <p className="ring-time over" role="status">
+          over by {Math.floor((now - endsAt) / 60000)}:{String(Math.floor((now - endsAt) / 1000) % 60).padStart(2, '0')}
+        </p>
+      ) : (
       <div className={"ring" + (left <= 5 ? " ending" : "")}>
         <svg viewBox="0 0 200 200">
           <circle cx={100} cy={100} r={r} style={{ stroke: 'var(--tint)' }} strokeWidth={12} fill="none" />
@@ -89,10 +101,11 @@ export default function RestOverlay({
           {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
         </span>
       </div>
+      )}
       <p className="muted">Up next</p>
       <p className="next-up">{next}</p>
       <div className="row">
-        <button
+        {!over && <button
           className="big-secondary"
           onClick={() => {
             setEndsAt((e) => e + 15000);
@@ -100,11 +113,16 @@ export default function RestOverlay({
           }}
         >
           <Plus size={18} aria-hidden="true" /> 15 sec
-        </button>
+        </button>}
         <button className="big-primary" onClick={close}>
-          Skip rest <Play size={18} fill="currentColor" aria-hidden="true" />
+          {over ? 'Go' : 'Skip rest'} <Play size={18} fill="currentColor" aria-hidden="true" />
         </button>
       </div>
+      {onUndo && (
+        <button className="ghost small" onClick={onUndo}>
+          <Undo2 size={16} aria-hidden="true" /> Undo set
+        </button>
+      )}
     </div>
   );
 }

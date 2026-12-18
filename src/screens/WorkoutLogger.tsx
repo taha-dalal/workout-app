@@ -5,7 +5,8 @@ import HeroIcon from '../components/HeroIcon';
 import { cap, exerciseName, useStore, type ActiveWorkout } from '../store';
 import { isPR, lastTime, records } from '../lib/records';
 import { coverage } from '../lib/coverage';
-import { newEntry } from '../lib/startWorkout';
+import { newEntry, weightStep } from '../lib/startWorkout';
+import SetEditSheet from '../components/SetEditSheet';
 import { uid } from '../storage';
 import type { WorkoutLog } from '../types';
 import RestOverlay from '../components/RestOverlay';
@@ -23,7 +24,8 @@ export default function WorkoutLogger({ onDone }: { onDone: () => void }) {
   const { active, setActive, logs, setLogs, exercises, settings, startStretch } = useStore();
   const ach = useAchData();
   useWakeLock();
-  const [rest, setRest] = useState<{ next: string; pr: boolean } | null>(null);
+  const [rest, setRest] = useState<{ next: string; pr: boolean; ei: number; si: number } | null>(null);
+  const [fix, setFix] = useState<number | null>(null); // index of a finished set being corrected
   const [prs, setPrs] = useState<string[]>([]);
   const [sheet, setSheet] = useState<null | 'list' | 'pick' | 'quit' | 'how'>(null);
 
@@ -44,7 +46,7 @@ export default function WorkoutLogger({ onDone }: { onDone: () => void }) {
   const remainingExercises = active.entries.filter((_, i) => pending(i)).length;
 
   const unit = settings.unit;
-  const step = unit === 'kg' ? 2.5 : 5;
+  const step = weightStep(unit);
   const ex = (id: string) => exercises.find((e) => e.id === id);
 
   /** Change this set and carry the value forward to the sets after it. */
@@ -79,8 +81,22 @@ export default function WorkoutLogger({ onDone }: { onDone: () => void }) {
     const ns = ne.sets[nsi];
     setRest({
       pr,
+      ei,
+      si,
       next: `${exerciseName(exercises, ne.exerciseId)} · set ${nsi + 1} of ${ne.sets.length} · ${ns.weight ? `${ns.weight} ${unit}` : 'body weight'} × ${ns.reps}`,
     });
+  };
+
+  /** Take back the set just finished (DONE tapped by mistake). */
+  const undoSet = () => {
+    if (!rest) return;
+    const { ei: e, si: j, pr } = rest;
+    update((w) => ({
+      ...w,
+      entries: w.entries.map((x, i) => (i !== e ? x : { ...x, sets: x.sets.map((s, k) => (k === j ? { ...s, done: false } : s)) })),
+    }));
+    if (pr) setPrs((p) => p.slice(0, -1));
+    setRest(null);
   };
 
   const save = (coolDown = false) => {
@@ -104,7 +120,7 @@ export default function WorkoutLogger({ onDone }: { onDone: () => void }) {
   };
 
   const addExercise = (id: string) => {
-    update((w) => ({ ...w, entries: [...w.entries, newEntry(id, logs)] }));
+    update((w) => ({ ...w, entries: [...w.entries, newEntry(id, logs, undefined, undefined, step)] }));
     setSheet(null);
   };
 
@@ -187,11 +203,15 @@ export default function WorkoutLogger({ onDone }: { onDone: () => void }) {
       </div>
 
       <div className="set-dots">
-        {entry.sets.map((s, j) => (
-          <span key={j} className={'set-dot' + (s.done ? ' done' : j === si ? ' current' : '')}>
-            {s.done ? <Check size={20} strokeWidth={3} aria-label={`Set ${j + 1} done`} /> : j + 1}
-          </span>
-        ))}
+        {entry.sets.map((s, j) =>
+          s.done ? (
+            <button key={j} className="set-dot done" onClick={() => setFix(j)} aria-label={`Set ${j + 1} done: ${s.weight} ${unit} × ${s.reps}. Tap to fix`}>
+              <Check size={20} strokeWidth={3} aria-hidden="true" />
+            </button>
+          ) : (
+            <span key={j} className={'set-dot' + (j === si ? ' current' : '')}>{j + 1}</span>
+          ),
+        )}
       </div>
       <p className="center set-label">Set {si + 1} of {entry.sets.length}</p>
 
@@ -200,7 +220,7 @@ export default function WorkoutLogger({ onDone }: { onDone: () => void }) {
 
       <p className="muted small center">
         {prev.length
-          ? `Last time: ${prev.map((s) => `${s.weight}×${s.reps}`).join(', ')}`
+          ? `Last time: ${prev.map((s) => `${s.weight}×${s.reps}`).join(', ')}${entry.bump ? ` · +${entry.bump} ${unit}, you hit every rep` : ''}`
           : 'First time! Tap the number to type your weight (leave 0 for body weight).'}
       </p>
 
@@ -218,6 +238,19 @@ export default function WorkoutLogger({ onDone }: { onDone: () => void }) {
         >
           + Add a set
         </button>
+        {entry.sets.filter((s) => !s.done).length > 1 && (
+          <button
+            className="ghost small"
+            onClick={() =>
+              update((w) => ({
+                ...w,
+                entries: w.entries.map((x, i) => (i === ei ? { ...x, sets: x.sets.slice(0, -1) } : x)),
+              }))
+            }
+          >
+            − Remove a set
+          </button>
+        )}
         {remainingExercises > 1 || entry.sets.some((s) => s.done) ? (
           <button
             className="ghost small"
@@ -228,7 +261,24 @@ export default function WorkoutLogger({ onDone }: { onDone: () => void }) {
         ) : null}
       </div>
 
-      {rest && <RestOverlay seconds={settings.restSeconds} next={rest.next} pr={rest.pr} onClose={closeRest} />}
+      {rest && <RestOverlay seconds={settings.restSeconds} next={rest.next} pr={rest.pr} onClose={closeRest} onUndo={undoSet} />}
+      {fix !== null && entry.sets[fix] && (
+        <SetEditSheet
+          title={`Fix set ${fix + 1}`}
+          weight={entry.sets[fix].weight}
+          reps={entry.sets[fix].reps}
+          unit={unit}
+          step={step}
+          hold={e?.hold}
+          onSave={(weight, reps) =>
+            update((w) => ({
+              ...w,
+              entries: w.entries.map((x, i) => (i !== ei ? x : { ...x, sets: x.sets.map((s, k) => (k === fix ? { ...s, weight, reps } : s)) })),
+            }))
+          }
+          onClose={() => setFix(null)}
+        />
+      )}
 
       {sheet === 'list' && (
         <Sheet label="Exercises" onClose={() => setSheet(null)}>

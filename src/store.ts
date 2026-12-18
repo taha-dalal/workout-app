@@ -13,7 +13,7 @@ export interface ActiveWorkout {
   startedAt: string;
   routineDayId?: string;
   title: string;
-  entries: { exerciseId: string; sets: ActiveSet[]; skipped?: boolean }[];
+  entries: { exerciseId: string; sets: ActiveSet[]; skipped?: boolean; bump?: number }[];
 }
 
 export interface Store {

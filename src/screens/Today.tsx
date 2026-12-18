@@ -1,7 +1,7 @@
 import { Check, ChevronRight, Flower2, Dumbbell, Flame, Moon, PartyPopper, Play, Sparkles, Trophy } from 'lucide-react';
 import { cap, estMinutes, useStore, WEEKDAY_NAMES } from '../store';
 import { coverage, daysAgo } from '../lib/coverage';
-import { muscleWorkout, routineWorkout, suggestedWorkout } from '../lib/startWorkout';
+import { muscleWorkout, routineWorkout, suggestedWorkout, weightStep } from '../lib/startWorkout';
 import { MUSCLES } from '../types';
 import BodyMap from '../components/BodyMap';
 import HeroIcon from '../components/HeroIcon';
@@ -34,7 +34,8 @@ export default function Today({ goToBody }: { goToBody: () => void }) {
   const quick = () => {
     // every muscle at goal: train the least-trained one anyway
     const least = [...MUSCLES].sort((a, b) => cov[a] - cov[b])[0];
-    setActive(suggestedWorkout(logs, exercises, settings.weeklySetTarget) ?? muscleWorkout(least, logs, exercises));
+    const step = weightStep(settings.unit);
+    setActive(suggestedWorkout(logs, exercises, settings.weeklySetTarget, step) ?? muscleWorkout(least, logs, exercises, step));
   };
 
   // gym and calisthenics both count as a workout
@@ -95,7 +96,7 @@ export default function Today({ goToBody }: { goToBody: () => void }) {
               <span className="chip static" key={m}>{cap(m)}</span>
             ))}
           </div>
-          <button className="go-button" onClick={() => setActive(routineWorkout(todays, logs))}>
+          <button className="go-button" onClick={() => setActive(routineWorkout(todays, logs, weightStep(settings.unit)))}>
             <Play size={26} fill="currentColor" aria-hidden="true" /> START
           </button>
         </div>

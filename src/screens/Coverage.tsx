@@ -4,7 +4,7 @@ import { Check, Dumbbell, Play, RotateCcw, X } from 'lucide-react';
 import { cap, useStore } from '../store';
 import { coverage, daysAgo } from '../lib/coverage';
 import { ago, lastTrained, recovery, topExercises, weeklySets, type Recovery } from '../lib/muscleStats';
-import { muscleWorkout } from '../lib/startWorkout';
+import { muscleWorkout, weightStep } from '../lib/startWorkout';
 import { MUSCLES, type MuscleGroup } from '../types';
 import { BACK, FRONT } from '../data/bodyPaths';
 import BodyMap, { heatColor, Legend } from '../components/BodyMap';
@@ -190,7 +190,7 @@ export default function CoverageScreen() {
 }
 
 function MuscleSheet({ muscle, target, onClose }: { muscle: MuscleGroup; target: number; onClose: () => void }) {
-  const { logs, exercises, setActive } = useStore();
+  const { logs, exercises, setActive, settings } = useStore();
   const last = lastTrained(logs, exercises)[muscle];
   const status = recovery(last);
   const weeks = weeklySets(logs, exercises, muscle);
@@ -258,7 +258,7 @@ function MuscleSheet({ muscle, target, onClose }: { muscle: MuscleGroup; target:
         {status === 'just' && <p className="note">You trained this less than a day ago. It may need rest first.</p>}
         <button
           className={'go-button small-go' + (status === 'just' ? ' secondary' : '')}
-          onClick={() => setActive(muscleWorkout(muscle, logs, exercises))}
+          onClick={() => setActive(muscleWorkout(muscle, logs, exercises, weightStep(settings.unit)))}
         >
           Train {cap(muscle)} now <Play size={20} fill="currentColor" aria-hidden="true" />
         </button>

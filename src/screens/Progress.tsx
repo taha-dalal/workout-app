@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Scale, Trophy } from 'lucide-react';
+import { Check, Scale, Trophy, X } from 'lucide-react';
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useStore } from '../store';
 import { history, records } from '../lib/records';
@@ -48,11 +48,15 @@ function ExerciseProgress() {
 
   return (
     <>
-      <select value={id} onChange={(e) => setSelected(e.target.value)} aria-label="Exercise">
-        {logged.map((e) => (
-          <option key={e.id} value={e.id}>{e.name}</option>
-        ))}
-      </select>
+      <h2 className="section-title">Lifts</h2>
+      <label className="lift-pick">
+        <span className="muted small">Lift</span>
+        <select value={id} onChange={(e) => setSelected(e.target.value)}>
+          {logged.map((e) => (
+            <option key={e.id} value={e.id}>{e.name}</option>
+          ))}
+        </select>
+      </label>
 
       <div className="stats">
         <div className="stat">
@@ -152,6 +156,25 @@ function BodyWeight() {
       <button className="primary full" onClick={log}>
         <Check size={18} strokeWidth={3} aria-hidden="true" /> {loggedToday ? 'Update today' : 'Log weight'}
       </button>
+      {sorted.length > 0 && (
+        <details>
+          <summary className="muted small">Recent weigh-ins</summary>
+          <ul className="plain">
+            {sorted.slice(-10).reverse().map((x) => (
+              <li key={x.date} className="row space">
+                <span>{shortDate(x.date)}: <strong>{x.weight} {settings.unit}</strong></span>
+                <button
+                  className="ghost small"
+                  aria-label={`Delete weigh-in on ${shortDate(x.date)}`}
+                  onClick={() => setBodyweight((w) => w.filter((y) => y.date !== x.date))}
+                >
+                  <X size={18} aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </div>
   );
 }

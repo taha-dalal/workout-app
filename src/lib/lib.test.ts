@@ -5,6 +5,7 @@ import { e1rm, isPR, records } from './records';
 import { BUILTIN_EXERCISES } from '../data/exercises';
 import type { WorkoutLog } from '../types';
 import { makeBackup, readBackup, restoreBackup } from './backup';
+import { newEntry } from './startWorkout';
 
 const log = (date: string, exerciseId: string, sets: [number, number][]): WorkoutLog => ({
   id: date + exerciseId,
@@ -247,6 +248,12 @@ describe('backup', () => {
     expect(b.m.get('other')).toBe('mine');
   });
 
+  it('reset wipes every app key and nothing else', () => {
+    const a = mem({ 'workout-app:logs': '[1]', 'workout-app:routine': '[1]', other: 'keep' });
+    restoreBackup({}, a);
+    expect([...a.m.keys()]).toEqual(['other']);
+  });
+
   it('rejects files that are not backups', () => {
     expect(() => readBackup('hello')).toThrow(/isn't a workout backup/);
     expect(() => readBackup('{"app":"something-else","data":{}}')).toThrow(/isn't a workout backup/);
@@ -298,5 +305,21 @@ describe('achievements', async () => {
     const before = { ...base, logs: [gym(0)] };
     const after = { ...before, logs: [gym(0), gym(2, 110)], bodyweight: [{ date: day(2), weight: 180 }] };
     expect(newlyEarned(before, after).map((a) => a.id).sort()).toEqual(['first-pr', 'first-weigh-in']);
+  });
+});
+
+describe('newEntry weight bump', () => {
+  const at = (sets: [number, number][]) => [log('2026-12-14T10:00:00Z', 'bench-press', sets)];
+  it('adds one step only when every set hit the target reps', () => {
+    const up = newEntry('bench-press', at([[135, 10], [135, 10], [135, 11]]), 3, 10, 5);
+    expect(up.bump).toBe(5);
+    expect(up.sets.map((s) => s.weight)).toEqual([140, 140, 140]);
+    const same = newEntry('bench-press', at([[135, 10], [135, 9], [135, 8]]), 3, 10, 5);
+    expect(same.bump).toBeUndefined();
+    expect(same.sets[0].weight).toBe(135);
+  });
+  it('never bumps body weight or a first time', () => {
+    expect(newEntry('bench-press', at([[0, 12], [0, 12], [0, 12]]), 3, 10, 5).bump).toBeUndefined();
+    expect(newEntry('bench-press', [], 3, 10, 5).bump).toBeUndefined();
   });
 });
