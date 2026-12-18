@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HOLD_MS, MOVE_MS, poseAt } from '../components/MoveDemo';
+import { cycleMs, HOLD_MS, poseAt } from '../components/MoveDemo';
 import { MOVES, solve, type Joint } from '../data/moves';
 import { TRACKS, triAngle, type Lm } from './formCheck';
 import { linesFor, newCoach, PHRASES, step, type Coach } from './coach';
@@ -33,7 +33,7 @@ function run(c: Coach, move: string, from: number, ms: number, t0: number, freez
   }
   return { c, said, t };
 }
-const cycle = (move: string) => MOVES[move].poses.length * (MOVE_MS + HOLD_MS);
+const cycle = (move: string) => cycleMs(MOVES[move]);
 
 describe('camera coach, driven by each exercise animation', () => {
   for (const [move, track] of Object.entries(TRACKS)) {

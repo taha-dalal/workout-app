@@ -53,7 +53,7 @@ export const TUTORIALS: Record<string, Tutorial> = {
     'Kick the dumbbells up to your shoulders and press them up.',
     'Lower them slowly to the sides of your upper chest.',
   ], 'Keep your wrists stacked straight over your elbows.'),
-  'machine-chest-press': t('bench', 'machine', [
+  'machine-chest-press': t('chestPressMachine', 'machine', [
     'Adjust the seat so the handles line up with the middle of your chest.',
     'Push the handles forward until your arms are almost straight.',
     'Let them come back slowly until you feel a stretch in your chest.',
@@ -63,7 +63,7 @@ export const TUTORIALS: Record<string, Tutorial> = {
     'With soft elbows, bring your hands down and together in front of your hips.',
     'Slowly let your arms open back out to a stretch.',
   ], 'Think of hugging a big tree. Do not turn it into a press.'),
-  'pec-deck': t('fly', 'machine', [
+  'pec-deck': t('pecDeck', 'machine', [
     'Sit with your back flat and grab the handles (or put forearms on the pads).',
     'Squeeze your arms together in front of your chest.',
     'Open back out slowly until you feel a stretch.',
@@ -187,7 +187,7 @@ export const TUTORIALS: Record<string, Tutorial> = {
     'Raise your arm out to the side to shoulder height.',
     'Lower it slowly. Switch sides.',
   ], 'Cables keep tension at the bottom, so go lighter than with dumbbells.'),
-  'machine-shoulder-press': t('press', 'machine', [
+  'machine-shoulder-press': t('pressMachine', 'machine', [
     'Adjust the seat so the handles are at shoulder height.',
     'Press the handles up until your arms are straight.',
     'Lower them slowly to shoulder height.',
@@ -351,7 +351,7 @@ export const TUTORIALS: Record<string, Tutorial> = {
     'Squat down between your knees, keeping your chest up.',
     'Stand back up.',
   ], 'The best squat to learn first.'),
-  'hack-squat': t('squat', 'machine', [
+  'hack-squat': t('hackSquat', 'machine', [
     'Stand on the platform with your back and shoulders against the pads.',
     'Release the safety and bend your knees to lower down.',
     'Push back up through your whole foot.',

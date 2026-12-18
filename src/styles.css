@@ -808,3 +808,12 @@ button, a, .chip, .muscle, .move-demo { touch-action: manipulation; -webkit-user
 .ach .bar + .ach-state { margin-top: 0; }
 
 :root[data-theme="light"] .ach .ok-text { color: #166534; } /* 5.9:1 on --card-2 */
+/* ---------- Demo figure: machines + working muscles ---------- */
+.md-machine { stroke: var(--muted); stroke-width: 2.5; stroke-dasharray: 5 4; opacity: 0.8; }
+.md-pad { stroke: var(--muted); stroke-width: 9; opacity: 0.9; }
+.md-plate-rest { stroke: var(--muted); stroke-width: 3.5; opacity: 0.55; }
+.md-plate-lift { stroke: var(--accent); stroke-width: 3.5; }
+.md-glow { stroke: var(--accent); stroke-linecap: round; filter: drop-shadow(0 0 4px var(--accent)); }
+.md-glow.secondary { stroke: #fbbf24; filter: none; }
+/* with working muscles glowing, the body goes neutral so the muscles stand out */
+.move-demo.has-glow .md-limb.right, .move-demo.has-glow .md-foot.right { stroke: var(--text); opacity: 0.85; }

@@ -29,7 +29,7 @@ export default function TutorialSheet({ exerciseId, onClose }: { exerciseId: str
 
         {how ? (
           <div className="demo-stage">
-            <MoveDemo move={how.move} equip={how.equip} label={ex.name} />
+            <MoveDemo move={how.move} equip={how.equip} label={ex.name} muscles={ex} />
           </div>
         ) : (
           <p className="muted">Custom exercises don't have an animated guide. Try the video search below.</p>
