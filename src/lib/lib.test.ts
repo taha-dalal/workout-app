@@ -323,3 +323,13 @@ describe('newEntry weight bump', () => {
     expect(newEntry('bench-press', [], 3, 10, 5).bump).toBeUndefined();
   });
 });
+
+describe('spinning body', () => {
+  it('knows which side faces the viewer', async () => {
+    const { facing } = await import('./facing');
+    expect(facing(0)).toBe('front');
+    expect(facing(Math.PI)).toBe('back');
+    expect(facing(-Math.PI * 2 + 0.3)).toBe('front');
+    expect(facing(Math.PI * 3 - 0.2)).toBe('back');
+  });
+});

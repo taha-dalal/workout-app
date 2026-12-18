@@ -387,6 +387,8 @@ button.set-dot { padding: 0; border: none; width: 44px; height: 44px; min-height
 .segmented button.on { background: var(--accent); color: var(--on-accent); }
 .score { text-align: center; font-size: 1.05rem; }
 .score strong { font-size: 1.8rem; color: var(--green-ink); }
+.spin-body { touch-action: pan-y; cursor: grab; user-select: none; }
+.spin-body:active { cursor: grabbing; }
 .bodymap { display: flex; justify-content: center; gap: 8px; }
 .bodymap figure { margin: 0; text-align: center; flex: 1; max-width: 220px; }
 .bodymap svg { width: 100%; height: auto; display: block; overflow: visible; }

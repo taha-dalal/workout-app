@@ -1,5 +1,5 @@
 import Sheet from "../components/Sheet";
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Check, Dumbbell, Play, RotateCcw, X } from 'lucide-react';
 import { cap, useStore } from '../store';
 import { coverage, daysAgo } from '../lib/coverage';
@@ -7,7 +7,8 @@ import { ago, lastTrained, recovery, topExercises, weeklySets, type Recovery } f
 import { muscleWorkout, weightStep } from '../lib/startWorkout';
 import { MUSCLES, type MuscleGroup } from '../types';
 import { BACK, FRONT } from '../data/bodyPaths';
-import BodyMap, { heatColor, Legend } from '../components/BodyMap';
+import { heatColor, Legend } from '../components/BodyMap';
+import SpinBody from '../components/SpinBody';
 
 const GROUPS: [string, MuscleGroup[]][] = [
   ['Upper body', ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'forearms']],
@@ -46,8 +47,6 @@ export default function CoverageScreen() {
     mode === 'trained'
       ? MUSCLES.filter((m) => cov[m] < target).sort((a, b) => cov[a] - cov[b]).slice(0, 3)
       : MUSCLES.filter((m) => rec[m] === 'ready').slice(0, 4);
-  const flipSide = () => setSide(side === 'front' ? 'back' : 'front');
-  const swipe = useRef<{ x: number; y: number } | null>(null);
   const goalHit = MUSCLES.filter((m) => cov[m] >= target).length;
 
   return (
@@ -100,22 +99,12 @@ export default function CoverageScreen() {
           </div>
         )}
 
-        <div
-          className="flip body-spot"
-          key={side}
-          onTouchStart={(e) => (swipe.current = { x: e.touches[0].clientX, y: e.touches[0].clientY })}
-          onTouchEnd={(e) => {
-            const s = swipe.current;
-            swipe.current = null;
-            if (!s) return;
-            const dx = e.changedTouches[0].clientX - s.x;
-            if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(e.changedTouches[0].clientY - s.y)) flipSide();
-          }}
-        >
-          <BodyMap
+        <div className="body-spot">
+          <SpinBody
             cov={cov}
             target={target}
             side={side}
+            onSide={setSide}
             colorOf={mode === 'recovery' ? (m) => REC[rec[m]].color : undefined}
             selected={selected}
             onSelect={open}
@@ -151,7 +140,7 @@ export default function CoverageScreen() {
             </div>
           </div>
         )}
-        <p className="muted small center">Tap a muscle for details · swipe to turn around</p>
+        <p className="muted small center">Tap a muscle for details · drag to spin</p>
       </div>
 
       {GROUPS.map(([title, muscles]) => (
